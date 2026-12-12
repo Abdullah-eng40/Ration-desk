@@ -71,11 +71,11 @@ Messages, one for each wrong detail:
 ## 7. Questions and client answers
 | Question | Client's answer |
 |---|---|
-| How does a supervisor approve or reject a "review" family? | Not asked yet. Assumed: not in this version, the family stays "review". |
-| Will one computer be used, or several at the same time? | Not asked yet. Assumed: one computer, one browser. |
+| How does a supervisor approve or reject a "review" family? | Give the supervisor the a tab to "family  review" as if they're eligible or not. |
+| Will one computer be used, or several at the same time? | one computer, one browser. |
 | Do volunteers and supervisors need to log in? | Not asked yet. Assumed: no. |
-| How do we fix a typing mistake, or a change in income? | Not asked yet. Assumed: not possible in this version. |
-| Is income 0 allowed? | Not asked yet. Assumed: yes. |
-| May two families share one phone number? | Not asked yet. Assumed: yes. |
-| Two adults of one home have different CNICs. Must we catch this? | Not asked yet. Assumed: no, only the CNIC is checked. |
-| Does R9 also cover the box where the volunteer types the CNIC? | Not asked yet. Assumed: typing is visible, the box is cleared after saving. |
+| How do we fix a typing mistake, or a change in income? | not possible in this version. |
+| Is income 0 allowed? | No. |
+| May two families share one phone number? | No. |
+| Two adults of one home have different CNICs. Must we catch this? | No, only the CNIC is checked. |
+| Does R9 also cover the box where the volunteer types the CNIC? | Typing is visible, the box is cleared after saving. |
