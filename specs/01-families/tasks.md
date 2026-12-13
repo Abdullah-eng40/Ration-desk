@@ -10,5 +10,5 @@
 - [x] 4 (R7, R10): Implement duplicate checks and refusal results | Files: `lib/ration-desk.ts` | Done when: task 3 tests pass
 - [x] 5 (R9, R10): Write family screen tests | Files: `tests/01-families-screen.test.ts` | Done when: tests for R9-a, R9-b, and R10-b fail for the right reason
 - [x] 6 (R10): Build the family form and messages | Files: `app/page.tsx`, `app/globals.css` if needed | Done when: R10-b passes
-- [ ] 7 (R9): Build the saved family list and mask CNICs | Files: `app/page.tsx`, `lib/ration-desk.ts` | Done when: R9-a and R9-b pass
+- [x] 7 (R9): Build the saved family list and mask CNICs | Files: `app/page.tsx`, `lib/ration-desk.ts` | Done when: R9-a and R9-b pass
 - [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green and the screen has been tried by hand

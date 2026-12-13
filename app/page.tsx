@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { AREAS, createRationDesk, type FamilyInput, type RationDesk, type Status } from "../lib/ration-desk";
+import { AREAS, createRationDesk, maskCnic, type Family, type FamilyInput, type RationDesk, type Status } from "../lib/ration-desk";
 
 const STORAGE_KEY = "ration-desk";
 
@@ -33,6 +33,32 @@ export function FamilyMessages({ message }: { message: string }) {
       ))}
     </ul>
   );
+}
+
+export function FamilyList({ families }: { families: Family[] }) {
+  return (
+    <section aria-labelledby="families-heading">
+      <h2 id="families-heading">Registered families</h2>
+      {families.length === 0 ? (
+        <p>No families registered yet.</p>
+      ) : (
+        <ul>
+          {families.map((family) => (
+            <li key={family.cnic}>
+              <strong>{family.name}</strong> · {maskCnic(family.cnic)} · {family.area} · {family.members} members · {family.status.replaceAll("_", " ")}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function getSavedFamilies(desk: RationDesk): Family[] {
+  const data = desk.getData();
+  if (typeof data !== "object" || data === null || !("families" in data)) return [];
+  const families = data.families;
+  return Array.isArray(families) ? families as Family[] : [];
 }
 
 export default function Home() {
@@ -127,6 +153,7 @@ export default function Home() {
           <button type="submit">Save family</button>
         </form>
       </section>
+      <FamilyList families={getSavedFamilies(desk)} />
     </main>
   );
 }
