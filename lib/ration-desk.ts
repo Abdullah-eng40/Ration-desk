@@ -147,6 +147,11 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
       if (errors.length > 0) return { ok: false, error: errors.join("\n") };
 
+      // R7: A valid CNIC can be registered only once, and the message reveals no CNIC digits.
+      if (state.families.some((family) => family.cnic === cnic)) {
+        return { ok: false, error: "This CNIC is already registered." };
+      }
+
       const family: Family = {
         name,
         cnic,
