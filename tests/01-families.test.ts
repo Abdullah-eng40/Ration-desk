@@ -140,6 +140,14 @@ describe("family field validation", () => {
 });
 
 describe("family eligibility", () => {
+  it("R8 edge: marks income just below Rs 8,000 per person eligible", () => {
+    const desk = createRationDesk();
+
+    const result = desk.registerFamily({ ...validFamily, income: 39999 });
+
+    expect(result).toEqual({ ok: true, status: "eligible" });
+  });
+
   it("R8-a: marks income at Rs 8,000 per person eligible", () => {
     const desk = createRationDesk();
 
@@ -164,11 +172,27 @@ describe("family eligibility", () => {
     expect(result).toEqual({ ok: true, status: "review" });
   });
 
+  it("R8 edge: marks income just below Rs 12,000 per person for review", () => {
+    const desk = createRationDesk();
+
+    const result = desk.registerFamily({ ...validFamily, income: 59999 });
+
+    expect(result).toEqual({ ok: true, status: "review" });
+  });
+
   it("R8-d: marks income just above Rs 12,000 per person not eligible", () => {
     const desk = createRationDesk();
 
     const result = desk.registerFamily({ ...validFamily, income: 60001 });
 
     expect(result).toEqual({ ok: true, status: "not_eligible" });
+  });
+
+  it("R8 edge: does not round income per person", () => {
+    const desk = createRationDesk();
+
+    const result = desk.registerFamily({ ...validFamily, members: 3, income: 24001 });
+
+    expect(result).toEqual({ ok: true, status: "review" });
   });
 });
