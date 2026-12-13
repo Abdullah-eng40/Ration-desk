@@ -137,6 +137,35 @@ describe("family field validation", () => {
       });
     },
   );
+
+  it("R7-a: refuses a registered CNIC without adding another family", () => {
+    const desk = createRationDesk();
+    const firstResult = desk.registerFamily(validFamily);
+    expect(firstResult.ok).toBe(true);
+    const dataBeforeDuplicate = desk.getData();
+
+    const result = desk.registerFamily({ ...validFamily, name: "Fatima Bibi" });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "This CNIC is already registered.",
+    });
+    expect(desk.getData()).toEqual(dataBeforeDuplicate);
+    expect((desk.getData() as { families: unknown[] }).families).toHaveLength(1);
+  });
+
+  it("R10-a: refuses a wrong phone without changing saved data", () => {
+    const desk = createRationDesk();
+    const dataBeforeRefusal = desk.getData();
+
+    const result = desk.registerFamily({ ...validFamily, phone: "04001234567" });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Enter an 11-digit phone number that starts with 03.",
+    });
+    expect(desk.getData()).toEqual(dataBeforeRefusal);
+  });
 });
 
 describe("family eligibility", () => {
