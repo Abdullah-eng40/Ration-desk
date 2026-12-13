@@ -4,7 +4,7 @@
 
 > Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
 
-- [ ] 1 (R1-R6): Write tests for family field validation | Files: `tests/01-families.test.ts` | Done when: tests for R1-a to R6-b fail for the right reason
+- [x] 1 (R1-R6): Write tests for family field validation | Files: `tests/01-families.test.ts` | Done when: tests for R1-a to R6-b fail for the right reason
 - [ ] 2 (R1-R6): Implement family validation and registration | Files: `lib/ration-desk.ts` | Done when: task 1 tests pass
 - [ ] 3 (R8): Write eligibility boundary tests | Files: `tests/01-families.test.ts` | Done when: tests for R8-a to R8-d fail for the right reason
 - [ ] 4 (R8): Implement eligibility classification | Files: `lib/ration-desk.ts` | Done when: task 3 tests pass
