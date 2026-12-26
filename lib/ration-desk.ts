@@ -66,10 +66,17 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
+  type RationRecord = {
+    slipNo: string;
+    cnic: string;
+    month: string;
+    package: Record<Item, number>;
+  };
+
   type SavedDeskData = {
     families: Family[];
     stock: Record<Item, number>;
-    rations: unknown[];
+    rations: RationRecord[];
     nextSlip: number;
   };
 
@@ -95,16 +102,80 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   const stock = Object.fromEntries(
     ITEMS.map((item) => [item, typeof savedStock[item] === "number" ? savedStock[item] : 0]),
   ) as Record<Item, number>;
+  const isRationRecord = (value: unknown): value is RationRecord => {
+    if (!isRecord(value)) return false;
+    return (
+      typeof value.slipNo === "string" &&
+      typeof value.cnic === "string" &&
+      typeof value.month === "string" &&
+      isRecord(value.package)
+    );
+  };
+
+  const monthOf = (date: string): string => {
+    // R18: Calendar month in Pakistan time (Asia/Karachi).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return date.slice(0, 7);
+    }
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) {
+      return date.slice(0, 7);
+    }
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Karachi",
+      year: "numeric",
+      month: "2-digit",
+    }).formatToParts(parsed);
+    const year = parts.find((part) => part.type === "year")?.value ?? "";
+    const month = parts.find((part) => part.type === "month")?.value ?? "";
+    return `${year}-${month}`;
+  };
+
   const state: SavedDeskData = {
     families: Array.isArray(savedRecord.families)
       ? savedRecord.families.filter(isSavedFamily).map((family) => ({ ...family }))
       : [],
     stock,
-    rations: Array.isArray(savedRecord.rations) ? [...savedRecord.rations] : [],
+    rations: Array.isArray(savedRecord.rations)
+      ? savedRecord.rations.filter(isRationRecord).map((ration) => ({
+          ...ration,
+          package: { ...ration.package },
+        }))
+      : [],
     nextSlip:
       typeof savedRecord.nextSlip === "number" && Number.isInteger(savedRecord.nextSlip)
         ? savedRecord.nextSlip
         : 1,
+  };
+
+  const SMALL_PACKAGE: Record<Item, number> = {
+    flour: 10,
+    rice: 5,
+    sugar: 2,
+    oil: 2,
+    daal: 2,
+  };
+
+  const LARGE_PACKAGE: Record<Item, number> = {
+    flour: 20,
+    rice: 10,
+    sugar: 4,
+    oil: 4,
+    daal: 4,
+  };
+
+  // R14: Low when less than 5 large packages remain.
+  const LOW_STOCK_LIMITS: Record<Item, number> = {
+    flour: 100,
+    rice: 50,
+    sugar: 20,
+    oil: 20,
+    daal: 20,
+  };
+
+  const packageFor = (members: number): Record<Item, number> => {
+    // R13: Small for 1 to 4 members, Large for 5 or more.
+    return members >= 5 ? { ...LARGE_PACKAGE } : { ...SMALL_PACKAGE };
   };
 
   const eligibility = (income: number, members: number): Status => {
@@ -173,22 +244,113 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const family = state.families.find((savedFamily) => savedFamily.cnic === normalizedCnic);
       return family ? { ...family } : undefined;
     },
-    addStock() {
-      return { ok: false, error: "Not built yet" };
+    addStock(item, quantity) {
+      // R11: Only the 5 listed items are tracked.
+      if (!ITEMS.includes(item as Item)) {
+        return { ok: false, error: "Choose an item from the list." };
+      }
+      // R12: Stock is added as a whole number above 0.
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return { ok: false, error: "Enter a whole number above 0." };
+      }
+      const key = item as Item;
+      state.stock[key] += quantity;
+      return { ok: true };
     },
     getStock() {
       return { ...state.stock };
     },
     getLowStockItems() {
-      return [];
+      // R14: An item is low when below 5 large packages.
+      return ITEMS.filter((item) => state.stock[item] < LOW_STOCK_LIMITS[item]);
     },
-    distribute() {
-      return { ok: false, error: "Not built yet" };
+    distribute(cnic, date) {
+      const normalizedCnic = cnic.trim();
+      // R17 / refusal order 1: CNIC format
+      if (!/^\d{5}-\d{7}-\d$/.test(normalizedCnic)) {
+        return { ok: false, error: "Enter the CNIC like 42101-1234567-1." };
+      }
+      // R17 / refusal order 2: Not registered
+      const family = state.families.find((savedFamily) => savedFamily.cnic === normalizedCnic);
+      if (!family) {
+        return { ok: false, error: "This CNIC is not registered." };
+      }
+      // R16 / refusal order 3: Review
+      if (family.status === "review") {
+        return { ok: false, error: "This family needs a supervisor's check. No ration yet." };
+      }
+      // R16 / refusal order 4: Not eligible
+      if (family.status === "not_eligible") {
+        return { ok: false, error: "This family is not eligible for ration." };
+      }
+      // R18 / refusal order 5: Already given this calendar month (Pakistan time)
+      const month = monthOf(date);
+      const existing = state.rations.find(
+        (ration) => ration.cnic === normalizedCnic && ration.month === month,
+      );
+      if (existing) {
+        return {
+          ok: false,
+          error: `This family already got ration this month (slip ${existing.slipNo}).`,
+        };
+      }
+      // R19 / refusal order 6: Stock short
+      const pkg = packageFor(family.members);
+      const shortItems = ITEMS.filter((item) => state.stock[item] < pkg[item]);
+      if (shortItems.length > 0) {
+        return {
+          ok: false,
+          error: `Not enough stock: ${shortItems.join(", ")}. Nothing was given.`,
+        };
+      }
+      // R20: Reduce stock
+      for (const item of ITEMS) {
+        state.stock[item] -= pkg[item];
+      }
+      // R21: Unique slip number S-0001, S-0002, ...
+      const slip = `S-${String(state.nextSlip).padStart(4, "0")}`;
+      state.nextSlip += 1;
+      state.rations.push({
+        slipNo: slip,
+        cnic: normalizedCnic,
+        month,
+        package: { ...pkg },
+      });
+      return { ok: true, slip, package: pkg };
     },
-    getMonthlyReport() {
+    getMonthlyReport(month) {
+      const targetMonth = month.trim();
       const byArea = Object.fromEntries(AREAS.map((area) => [area, 0])) as Record<Area, number>;
       const stockUsed = Object.fromEntries(ITEMS.map((item) => [item, 0])) as Record<Item, number>;
-      return { familiesServed: 0, byArea, stockUsed, notServed: [] };
+
+      const monthRations = state.rations.filter((ration) => ration.month === targetMonth);
+      const servedCnics = new Set<string>();
+
+      for (const ration of monthRations) {
+        servedCnics.add(ration.cnic);
+        // R23: Count by area, keeping 0 for areas with no rations.
+        const family = state.families.find((savedFamily) => savedFamily.cnic === ration.cnic);
+        if (family && AREAS.includes(family.area as Area)) {
+          byArea[family.area as Area] += 1;
+        }
+        // R24: Sum stock used for each item.
+        for (const item of ITEMS) {
+          stockUsed[item] += ration.package[item] ?? 0;
+        }
+      }
+
+      // R25: Eligible families not served in this month, in registration order.
+      const notServed = state.families
+        .filter((family) => family.status === "eligible" && !servedCnics.has(family.cnic))
+        .map((family) => family.cnic);
+
+      // R22: Total families served in the month.
+      return {
+        familiesServed: monthRations.length,
+        byArea,
+        stockUsed,
+        notServed,
+      };
     },
     getData() {
       return {

@@ -1,6 +1,7 @@
 # Spec: Distribution day
 
 - Feature: 03 Distribution day
+- Status: Done
 
 ## 1. Goal
 Volunteers give ration only to eligible families, once a month, and only when stock is enough.
