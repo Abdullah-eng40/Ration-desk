@@ -1,6 +1,7 @@
 # Spec: Stock
 
 - Feature: 02 Stock
+- Status: Done
 
 ## 1. Goal
 Volunteers record ration as it arrives, so the desk always knows what it has.

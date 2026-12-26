@@ -1,6 +1,7 @@
 # Spec: Monthly report
 
 - Feature: 04 Monthly report
+- Status: Done
 
 ## 1. Goal
 At the end of the month the desk can see how many families it helped, what was used and who was missed.
